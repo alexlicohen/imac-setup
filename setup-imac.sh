@@ -7,7 +7,7 @@
 # Never put a password or private key in this file: it is in a public GitHub repo.
 
 # Paste the one line from ~/.ssh/parents_ed25519.pub (the PUBLIC half) between the quotes.
-PUBKEY=''
+PUBKEY='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIg/zoL/eSXLNDVD6ReBBlz0aJnMJnHUGOjAerh1z9wk parents-macs'
 
 DRY=0
 if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
