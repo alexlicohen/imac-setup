@@ -1,6 +1,7 @@
 #!/bin/bash
 # One-time setup for a parent's new iMac. Run AT the iMac, in Terminal, logged in as your admin account.
-#   bash setup-imac.sh [--dry-run] MAC-NAME PARENT-SHORT-USERNAME
+#   bash setup-imac.sh [--dry-run] MAC-NAME PARENT-SHORT-USERNAME [EXTRA-APP ...]
+# EXTRA-APP: libreoffice, microsoft-office or vlc. To allow another, add a line to extra_path below.
 # Safe to re-run: finished steps are skipped or set to the same value.
 # --dry-run prints the commands that would change something, and runs none of them.
 # Never put a password or private key in this file: it is in a public GitHub repo.
@@ -11,6 +12,16 @@ PUBKEY=''
 DRY=0
 if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
 NAME=${1:-}; PARENT=${2:-}; ME=$(id -un)
+if [ $# -gt 2 ]; then EXTRAS=("${@:3}"); else EXTRAS=(); fi
+# Homebrew name -> an app it installs, used to see whether it is already here
+extra_path() {
+  case "$1" in
+    libreoffice)      echo /Applications/LibreOffice.app ;;
+    microsoft-office) echo "/Applications/Microsoft Word.app" ;;
+    vlc)              echo /Applications/VLC.app ;;
+    *) return 1 ;;
+  esac
+}
 fails=0
 
 say()  { printf '\n== %s\n' "$*"; }
@@ -36,7 +47,8 @@ ADD_KEY='
 '
 
 # ---- Checks before touching anything
-[ -n "$NAME" ] && [ -n "$PARENT" ] || die "usage: bash setup-imac.sh [--dry-run] MAC-NAME PARENT-SHORT-USERNAME"
+[ -n "$NAME" ] && [ -n "$PARENT" ] || die "usage: bash setup-imac.sh [--dry-run] MAC-NAME PARENT-SHORT-USERNAME [EXTRA-APP ...]"
+for x in ${EXTRAS[@]+"${EXTRAS[@]}"}; do extra_path "$x" >/dev/null || die "unknown extra app '$x'"; done
 case "$NAME" in *[!A-Za-z0-9-]*|-*|*-) die "MAC-NAME: letters, digits and inner hyphens only" ;; esac
 [ "$(id -u)" -ne 0 ] || die "run this as your own account, without sudo"
 id "$PARENT" >/dev/null 2>&1 || die "no account named '$PARENT' here. Accounts: $(dscl . -list /Users UniqueID | awk '$2 >= 501 {printf "%s ", $1}')"
@@ -110,6 +122,7 @@ if [ -x "$brew" ] || [ "$DRY" = 1 ]; then
   app tailscale-app /Applications/Tailscale.app
   app google-chrome "/Applications/Google Chrome.app"
   app zoom /Applications/zoom.us.app
+  for x in ${EXTRAS[@]+"${EXTRAS[@]}"}; do app "$x" "$(extra_path "$x")"; done
   # Backblaze's cask only downloads its installer, which you open by hand to sign in.
   if [ -e /Applications/Backblaze.app ]; then ok "backblaze: already here"
   else
