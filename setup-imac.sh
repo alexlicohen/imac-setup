@@ -3,7 +3,7 @@
 #   bash setup-imac.sh [--dry-run] MAC-NAME PARENT-SHORT-USERNAME
 # Safe to re-run: finished steps are skipped or set to the same value.
 # --dry-run prints the commands that would change something, and runs none of them.
-# Never put a password or private key in this file: it is kept in a GitHub repo.
+# Never put a password or private key in this file: it is in a public GitHub repo.
 
 # Paste the one line from ~/.ssh/parents_ed25519.pub (the PUBLIC half) between the quotes.
 PUBKEY=''
@@ -126,11 +126,13 @@ fi
 say "For your information (nothing changed)"
 printf '  secure token for %s: %s\n' "$ME" "$(sysadminctl -secureTokenStatus "$ME" 2>&1 | grep -oE 'ENABLED|DISABLED' | head -1)"
 if id -Gn "$PARENT" | tr ' ' '\n' | grep -qx admin; then echo "  $PARENT is an administrator"; else echo "  $PARENT is a standard user"; fi
-printf '  %s\n' "$(fdesetup status | head -1)"
+fv=$(fdesetup status | head -1)
+printf '  %s\n' "$fv"
+case "$fv" in *"is On"*) [ "$DRY" = 1 ] || bad "FileVault should be off here. Turn it off in Privacy & Security" ;; esac
 
 say "Still by hand (see the checklist)"
 cat <<LIST
-  1. FileVault on. If $PARENT should be a standard user, change that only if the token above says ENABLED.
+  1. FileVault off (macOS can turn it on during setup). If $PARENT should be a standard user, change that only if the token above says ENABLED.
   2. Sharing: Screen Sharing for $ME only. Remote Login for $ME and $PARENT, with full disk access.
   3. In $PARENT's login: open Tailscale, approve it, sign in. Open Chrome and Zoom once.
   4. In $PARENT's login, open the Backblaze installer:
